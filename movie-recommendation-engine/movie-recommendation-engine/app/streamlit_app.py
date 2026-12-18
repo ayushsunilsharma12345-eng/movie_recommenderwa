@@ -42,9 +42,13 @@ def rec_table(recs):
 
 
 if not (ROOT / "artifacts" / "model.pt").exists():
-    st.error("No trained model found. Run `make data && make train` (or `make synthetic` then "
-             "`python -m movierec.train --data-dir data/synthetic`) first.")
-    st.stop()
+    import os
+    import subprocess
+    with st.spinner("First-time setup: downloading MovieLens and training model (takes ~1 minute)…"):
+        env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+        subprocess.run([sys.executable, "scripts/download_movielens.py"], cwd=ROOT, check=True)
+        subprocess.run([sys.executable, "-m", "movierec.evaluate", "--data-dir", "data/ml-latest-small"], cwd=ROOT, env=env, check=True)
+        subprocess.run([sys.executable, "-m", "movierec.train", "--data-dir", "data/ml-latest-small"], cwd=ROOT, env=env, check=True)
 
 rec = load_recommender()
 stats = rec.art["stats"]
